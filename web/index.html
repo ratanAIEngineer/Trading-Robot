@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opus 5.6 Trading Robot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234FC3F7'/%3E%3Cpath d='M9 24 16 7l7 17M12 18h8' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top glass">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 26 16 5l9 21M11 18h10"/></svg><b>Opus 5.6</b></div>
+  <div class="seg" id="mode" role="group" aria-label="Trading mode">
+    <button data-mode="mt5" title="Trade on your MetaTrader 5 account. Click again to go to the first robot">MetaTrader 5</button><button data-mode="paper">Paper</button>
+  </div>
+  <span class="pill" id="link">Starting</span>
+  <button class="ghost small" id="reconnect" hidden>Reconnect MT5</button>
+  <button class="panic" id="panic" title="Stops all robots and closes all of their trades, on every screen. Your own trades stay open.">Emergency close all</button>
+</header>
+<section class="hero" id="hero" aria-label="What the robot is doing">
+  <div class="herotext"><p class="kicker" id="herokick"></p><h1 id="herotitle"></h1><p id="herosay" role="status"></p><ul class="herofacts" id="herofacts"></ul></div>
+  <img class="heroart" id="heroart" src="/img/gold.webp" alt="" width="900" height="640">
+</section>
+<nav class="bots" aria-label="Robot dashboards">
+  <button class="bot firstbtn" id="firstbtn" aria-pressed="false" title="Open the dashboard of the first robot, with CIPHER and ORACLE">
+    <span class="art"><img src="/img/gold.webp" alt="" width="900" height="640"></span>
+    <span class="say"><b>First robot</b><span>Trades groups on every market</span><em class="chip" data-chip="firstbtn">OFF</em></span>
+  </button>
+  <button class="bot champbtn" id="champbtn" aria-pressed="false" title="Open the CHAMPIONS dashboard: auction, location, trapped traders and shift of dominance">
+    <span class="art"><img src="/img/trophy.webp" alt="" width="640" height="640"></span>
+    <span class="say"><b>CHAMPIONS</b><span>Waits for trapped traders, then strikes</span><em class="chip" data-chip="champbtn">OFF</em></span>
+  </button>
+  <button class="bot aibtn" id="aibtn" aria-pressed="false" title="Open the AI bot that draws its trade plan on the chart">
+    <span class="art"><img src="/img/robot.webp" alt="" width="640" height="640"></span>
+    <span class="say"><b>AI Trading</b><span>NOVA draws the plan and trades it</span><em class="chip" data-chip="aibtn">OFF</em></span>
+  </button>
+  <button class="bot aibtn copybtn" id="copybtn" aria-pressed="false" title="Copy the trades of 20 real top traders">
+    <span class="art"><img src="/img/copy.webp" alt="" width="640" height="640"></span>
+    <span class="say"><b>Copy Trading</b><span>Follows real top traders</span><em class="chip" data-chip="copybtn">OFF</em></span>
+  </button>
+</nav>
+<div class="banner" id="banner" role="alert" hidden></div>
+
+<section class="deck glass" aria-label="Market and account">
+  <div class="market">
+    <div class="pickwrap" id="pickwrap">
+      <button class="symbol" id="symbol" aria-expanded="false" aria-controls="picker" title="Choose or search a market"><i class="coin" id="coin"></i><span class="who"><b id="symname">-</b><small id="fullname"></small></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></button>
+      <div class="picker" id="picker" hidden>
+        <label class="find"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4 14 14"/></svg><input id="query" placeholder="Search: AAPL, Tesla, gold" autocomplete="off" spellcheck="false" aria-label="Search all markets of your broker"></label>
+        <div class="chips" id="groups"></div>
+        <div id="found"></div>
+        <p class="note" id="total" role="status"></p>
+      </div>
+    </div>
+    <div class="now"><b id="qbid">-</b><span id="change">-</span></div>
+    <dl class="quote"><div><dt>Buy price</dt><dd id="qask">-</dd></div><div><dt>Spread</dt><dd id="spread">-</dd></div></dl>
+    <div class="scope"><span>Robot trades</span><div class="seg" id="scope" role="group" aria-label="What the robot trades"><button data-scope="single" title="The robot trades only the market shown here">This market</button><button data-scope="watchlist" title="The robot scans every market in your list and takes the first valid signal">My list</button></div></div>
+  </div>
+  <dl class="money" id="money"></dl>
+</section>
+
+<section class="riskbar glass" id="risk" aria-label="Risk control" hidden>
+  <div class="sighead riskhead"><img src="/img/shield.webp" alt="" width="560" height="560"><h3>Risk control</h3><span class="livedot" id="riskwhy" role="status"></span><span class="grow"></span><button class="start small" id="riskrelease" hidden>Release emergency stop</button><button class="blue small" id="riskopen">Risk settings</button></div>
+  <div class="riskgrid"><div><h4>Account now</h4><dl class="tiles3" id="risknow"></dl></div>
+    <div><h4>Next trade in view</h4><dl class="tiles3" id="risknext"></dl><p class="empty" id="risknone"></p><p class="note" id="riskno"></p></div></div>
+</section>
+<section class="champbox glass chbar" id="chbar" aria-label="CHAMPIONS robot">
+  <button class="start" id="chstart">Start CHAMPIONS</button>
+  <b class="chstatus" id="chstatus" role="status">LOADING</b>
+  <span class="chdetail" id="chdetail"></span>
+  <span class="pill warn" id="chkind"></span>
+  <p class="chother" id="chother" role="alert" hidden></p>
+</section>
+<section class="copybox glass" id="advice">
+  <div class="sighead"><h3>AI suggestion</h3><span class="livedot" id="advicestate" role="status"></span></div>
+  <div class="ideas" id="ideas"></div>
+  <p class="empty" id="noideas"></p>
+  <p class="record" id="airecord"></p>
+  <p class="note">The AI reads the open trades and newest moves of the 20 traders, and the price. When it says Buy or Sell, the button appears by itself. Below 55% it must say wait. Nothing is ordered until you click. The percentage is not a chance of profit: in my test, several top traders on one side were right only about half of the time.</p>
+</section>
+<main class="cockpit">
+  <aside class="champbox glass chcol" aria-label="Rules">
+    <div class="sighead"><h3>Rules for a trade</h3><div class="seg" id="chside" role="group" aria-label="Side"><button data-side="BUY">BUY</button><button data-side="SELL">SELL</button></div></div>
+    <ul class="chchecks" id="chchecks"></ul><p class="empty" id="chnochecks"></p>
+  </aside>
+  <aside class="agent left glass" id="cipher">
+    <div class="monitor"><div class="hacker"></div></div>
+    <header><h2>CIPHER</h2><span>Chart analyst, H1 + M15</span></header>
+    <div class="verdict"><b>...</b><i><u></u></i><span></span></div>
+    <p class="summary"></p>
+    <div class="term" tabindex="0" aria-label="CIPHER terminal"></div>
+  </aside>
+
+  <section class="center">
+    <div class="robot glass">
+      <div class="command">
+        <button class="start" id="start">Start robot</button>
+        <button class="blue" id="test" title="Opens and closes the smallest possible trade to check the broker connection">Place test order</button>
+        <button class="blue" id="backtest">Backtest</button>
+        <div class="status"><b id="state">IDLE</b><span id="detail"></span></div>
+      </div>
+      <button class="other" id="other" hidden></button>
+      <ol class="steps" id="steps" aria-label="What the robot is doing"></ol>
+      <ul class="gates" id="gates" aria-label="Checks before an entry"></ul>
+    </div>
+    <div class="glass chartbox">
+      <div class="chartbar">
+        <div class="seg" id="dim" role="group" aria-label="Chart type"><button data-dim="2d">2D</button><button data-dim="3d">3D Chart</button></div>
+        <div class="seg" id="tfs" role="group" aria-label="Timeframe"></div>
+        <div class="seg" id="view" role="group" aria-label="View"><button data-view="rotate" hidden>Rotate</button><button data-view="in" title="Zoom in" aria-label="Zoom in">+</button><button data-view="out" title="Zoom out" aria-label="Zoom out">&minus;</button><button data-view="reset">Reset</button></div>
+        <div class="seg tools" id="tools" role="group" aria-label="Drawing tools">
+          <button data-tool="cursor" title="Select and move (V)"><svg viewBox="0 0 16 16"><path d="M3 2l9 6-4 1-2 4z"/></svg></button>
+          <button data-tool="trend" title="Trend line"><svg viewBox="0 0 16 16"><path d="M3 13 13 3"/></svg></button>
+          <button data-tool="hline" title="Horizontal line"><svg viewBox="0 0 16 16"><path d="M1 8h14"/></svg></button>
+          <button data-tool="rect" title="Zone"><svg viewBox="0 0 16 16"><path d="M2 4h12v8H2z"/></svg></button>
+          <button data-tool="fib" title="Fibonacci retracement"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 7h12M2 10h12M2 13h12"/></svg></button>
+          <button data-tool="clear" title="Delete the selected drawing, or all of them"><svg viewBox="0 0 16 16"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg></button>
+        </div>
+      </div>
+      <div class="crew" id="crew" aria-label="NOVA's team"></div>
+      <div class="stamp" id="stamp" role="status"><b id="stname"></b><span id="stfull"></span><span class="livedot" id="stlive"></span><span id="stnote"></span><span class="moving" id="stmoving" hidden></span></div>
+      <div class="shown" id="shown" hidden><div class="shownlist" id="shownlist" role="group" aria-label="Your trades. Click one to see it on the chart"></div><p id="shownwhat" role="status"></p></div>
+      <div class="stage">
+        <div id="chart"></div><canvas id="draw"></canvas>
+        <div id="chart3d" hidden></div>
+      </div>
+      <form class="ticket" id="ticket">
+        <button type="button" class="sell" data-side="SELL"><span>Sell</span><b id="bid">-</b></button>
+        <label><span id="lotname">Lot</span><input id="lot" type="number" step="0.01" min="0.01" value="0.01"></label>
+        <label>Stop distance<input id="sld" type="number" step="any" min="0"></label>
+        <label>Target distance<input id="tpd" type="number" step="any" min="0"></label>
+        <button type="button" class="buy" data-side="BUY"><span>Buy</span><b id="ask">-</b></button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="champbox glass chcol" aria-label="Decision">
+    <h3>Decision now</h3>
+    <div class="chsay"><b id="chsay">NO TRADE</b><span id="chenv"></span></div>
+    <p class="note" id="chcount"></p>
+    <dl class="chfacts" id="chplan"></dl>
+    <h3>Why</h3>
+    <ul class="chwhy" id="chwhy" aria-live="polite"></ul>
+    <label class="chtick"><input type="checkbox" id="chlevels"><span>Show the levels on the chart</span></label>
+  </aside>
+
+  <aside class="agent right glass" id="oracle">
+    <div class="monitor"><div class="hacker"></div></div>
+    <header><h2>ORACLE</h2><span>News analyst</span></header>
+    <div class="verdict"><b>...</b><i><u></u></i><span></span></div>
+    <p class="summary"></p>
+    <div class="term" tabindex="0" aria-label="ORACLE terminal"></div>
+  </aside>
+
+  <aside class="nova glass" id="nova">
+    <header><h2>NOVA</h2><span>AI chart bot</span></header>
+    <p class="novastate" id="novastate" role="status"></p>
+    <a class="livedot" id="novalive" href="#feed" title="Show the live data tables"></a>
+    <ol class="howto" id="howto" aria-label="What NOVA does after Start"></ol>
+    <div id="novacard" hidden><div class="novaside"><b id="novaside"></b><span id="novasure"></span></div><div class="novabar"><i id="novabar"></i></div>
+      <dl class="novalevels" id="novalevels"></dl><p id="novawhy"></p><ul class="reasons" id="reasons" aria-label="What NOVA sees"></ul><p class="note" id="novasource"></p></div>
+    <form class="quick" id="quick"><div class="seg" id="aistyle" role="group" aria-label="How the AI robot trades"><button type="button" data-aistyle="safe" title="Waits for the drawn entry, takes the profit at half of the way and moves the stop to the entry early">Fast profit</button><button type="button" data-aistyle="plan" title="Waits for the drawn entry and uses the drawn stop loss and the full take profit">Full target</button><button type="button" data-aistyle="quick" title="Enters at any price inside the plan, with your own profit and loss in money">Your amounts</button></div>
+      <div class="pair" id="quickmoney"><label>Take profit at<input name="profit" id="qprofit" type="number" min="0.1" max="1000" step="any" required></label><label>Stop loss at<input name="loss" id="qloss" type="number" min="0.1" max="1000" step="any" required></label></div>
+      <div class="pair"><label>Most positions at once<input id="qcount" type="number" min="1" max="10" step="1" required></label><button class="ghost small">Save</button></div><p class="note" id="qrisk"></p><p class="note">Tested on 8,400 past drawings without the AI: Fast profit won 72% of its trades, Full target 45%. Losses are bigger than wins, so neither made money in total. 5 and 15 minute charts did better than 1 minute. Use a demo account.</p></form>
+    <div class="dayside"><h3>NOVA, last 24 hours</h3><dl id="novaday"></dl></div>
+    <button class="blue" id="redraw">Draw a new plan</button>
+    <p class="note">The dashed line is an estimate of where the price may go. It can be wrong, and a trade can lose.</p>
+  </aside>
+</main>
+
+<section class="champbox glass">
+  <div class="sighead"><h3>Open CHAMPIONS trades</h3><span id="chopensum"></span></div>
+  <div class="scroll"><table><thead><tr><th>Trade</th><th>Lot</th><th>Entry</th><th>Now</th><th>First stop</th><th>Stop now</th><th>Target</th><th>Can lose</th><th>Can win, after costs</th><th>P/L</th><th>In R</th><th></th></tr></thead><tbody id="chopen"></tbody></table><p class="empty" id="chnoopen"></p></div>
+</section>
+<section class="champbox chthree">
+  <div class="glass"><h3>Higher timeframe</h3><dl class="chfacts" id="chstructure"></dl></div>
+  <div class="glass"><h3>Location</h3><dl class="chfacts" id="chlocation"></dl></div>
+  <div class="glass"><h3>Sweep and dominance</h3><dl class="chfacts" id="chflow"></dl></div>
+  <p class="note" id="chdata"></p>
+</section>
+<section class="champbox glass">
+  <div class="sighead"><h3>Results of CHAMPIONS</h3><span class="grow"></span><button class="ghost small" id="chreset" hidden>Fresh paper account</button></div>
+  <dl class="tiles3" id="chstats"></dl><p class="note chgap" id="chsample"></p>
+  <div class="scroll tall"><table><thead><tr><th>Closed</th><th>Trade</th><th>Lot</th><th>Entry</th><th>Exit</th><th>First stop</th><th>Target</th><th>Reason</th><th>In R</th><th>Result</th></tr></thead><tbody id="chclosed"></tbody></table><p class="empty" id="chnoclosed"></p></div>
+</section>
+<section class="champbox chtwo">
+  <div class="glass"><h3>Signal history</h3><div class="scroll tall"><table><thead><tr><th>Time</th><th>Trade</th><th>What</th><th>Market</th><th>Why</th></tr></thead><tbody id="chsignals"></tbody></table><p class="empty" id="chnosignals"></p></div></div>
+  <div class="glass"><h3>CHAMPIONS log</h3><div class="log tall" id="chlog" tabindex="0" aria-label="CHAMPIONS log"></div></div>
+  <div class="glass whole" id="chothers" hidden><h3>All markets it watches</h3><div class="scroll tall"><table><thead><tr><th>Market</th><th>Environment</th><th>Better side</th><th>Rules passed</th></tr></thead><tbody id="chotherrows"></tbody></table></div></div>
+</section>
+<section class="champbox glass">
+  <h3>Backtest CHAMPIONS on real past candles</h3>
+  <form id="chtform" class="btform"><label>Markets<select id="chtmarkets"><option value="one">Market on the chart</option><option value="list">First 6 of my list</option></select></label>
+    <label>Days<input id="chtdays" type="number" min="10" max="330" value="120" required></label><label>Start balance<input id="chtbalance" type="number" min="100" max="10000000" value="10000" required></label>
+    <label class="chtick"><input type="checkbox" id="chtexisting"><span>Compare with the first robot</span></label>
+    <button class="blue" id="chtrun">Run backtest</button><button class="ghost" type="button" id="chtstop" hidden>Stop</button></form>
+  <p class="note">Same rules as live, decided only with candles that had closed, filled at the next candle with spread, slippage and your commission. News pauses, the order book, real delta, footprint and options data have no history here, so they are not tested.</p>
+  <div id="chtprogress" hidden><div class="track"><i id="chtbar"></i></div><span id="chtstep"></span></div><p id="chterror" class="down" role="alert"></p>
+  <div id="chtresult" hidden><p class="chverdict" id="chtverdict"></p><dl class="tiles3" id="chttiles"></dl>
+    <div class="scroll tall"><table><thead><tr><th>Compared</th><th>Trades</th><th>Won</th><th>Average</th><th>True average may be, R</th><th>Profit factor</th></tr></thead><tbody id="chtcompare"></tbody></table></div>
+    <h3 class="chgap">Trades of the test</h3><div class="scroll tall"><table><thead><tr><th>Opened</th><th>Trade</th><th>Entry</th><th>Exit</th><th>Swept level</th><th>Exit reason</th><th>In R</th><th>Result</th></tr></thead><tbody id="chttrades"></tbody></table></div><p class="note" id="chtnotes"></p></div>
+</section>
+<form class="champbox glass" id="chform"><h3>CHAMPIONS settings</h3><div id="chfields"></div>
+  <div class="formfoot"><button class="blue">Save settings</button><button class="ghost" type="button" id="chstandard">Fill in standard values</button><span id="chsaved" role="status"></span></div>
+  <p class="note">These settings belong to CHAMPIONS only. Lot size and loss limits are the same for all robots, in Risk settings at the top.</p></form>
+<section class="positions glass" id="positions">
+  <div class="sighead"><h3 id="opentitle">Open positions</h3><span id="opensum"></span></div><div class="scroll"><table><thead><tr><th>Ticket</th><th>Trade</th><th>Lot</th><th>Open</th><th>Now</th><th>SL</th><th>TP</th><th>P/L</th><th></th></tr></thead><tbody id="open"></tbody></table><p class="empty" id="noopen"></p></div><div class="parked" id="parked" hidden></div>
+</section>
+<section class="copybox glass" id="copytraders">
+  <div class="sighead"><h3>The top traders</h3><span class="livedot" id="copystate" role="status"></span><span class="grow"></span><button class="blue small" id="followall">Follow all</button><button class="ghost small" id="followno">Stop all</button></div>
+  <p class="alarm" id="alloff" hidden>No trader is switched on, so the robot has nothing to copy. Press Follow all, or switch on the traders you like.</p>
+  <div class="scroll tall"><table><thead><tr><th>No.</th><th>Trader</th><th>Copy them?</th><th>Trades mostly</th><th>Account, USD</th><th>Earned before this month</th><th>Last 30 days</th><th>Last 7 days</th><th>Deepest fall, 30 days</th><th>Trades won</th><th>Won per 1 USD lost</th><th>Usual time in a trade</th><th>Open now</th><th>Your copies</th></tr></thead><tbody id="traderrows"></tbody></table><p class="empty" id="notraders"></p></div>
+  <p class="note">Real public accounts on Hyperliquid, an exchange where everybody can see every trade. A name is the one the trader chose there. Most traders choose none: then you see what they trade most and the start of their address, and you can click them and type your own name. Chosen by rule, traders with a public name are looked at first and may trade faster: earned money before this month and in this month, trades at a human pace, traded in the last 7 days, and holds markets that your broker has. The list is renewed once a day. Good results in the past can still end in a loss.</p>
+</section>
+<section class="copybox glass" id="crowd">
+  <div class="sighead"><h3>What most of them do now</h3><span class="note">In your broker's markets. Many on one side does not mean that they are right.</span></div>
+  <div class="scroll tall"><table><thead><tr><th>Market</th><th>Buyers</th><th>Sellers</th><th>Bought, USD</th><th>Sold, USD</th><th>Money on the buy side</th><th>Their P/L</th></tr></thead><tbody id="crowdrows"></tbody></table><p class="empty" id="nocrowd"></p></div>
+</section>
+<section class="copybox glass" id="copytrades">
+  <div class="sighead"><h3>All open trades of the top traders</h3><span class="note" id="copyfilter"></span></div>
+  <div class="chips" id="copychips"></div>
+  <div class="scroll tall"><table><thead><tr><th>Trader</th><th>Market</th><th>Side</th><th>Size, USD</th><th>Their entry</th><th>Price now</th><th>Their P/L</th><th>With / against</th><th>What the robot does</th><th>Take it yourself</th></tr></thead><tbody id="copyrows"></tbody></table><p class="empty" id="nocopyrows"></p></div>
+</section>
+<section class="copybox split">
+  <div class="glass"><h3>Trades they made, newest first</h3><div class="scroll tall"><table><thead><tr><th>Time</th><th>Trader</th><th>What</th><th>Market</th><th>Price</th></tr></thead><tbody id="moverows"></tbody></table><p class="empty" id="nomoves"></p></div></div>
+  <form class="glass" id="copyform"><h3>How the robot copies</h3>
+    <ol class="howto"><li>Reads the open trades of all 20 traders every few seconds</li><li>Copies a trade while the price is still near the trader's own entry, and only when the price moved with it in the last 4 hours</li><li id="copyends">Closes when that trader closes, or at the stop loss</li><li>Switches a trader off when their copies lost more than your limit</li></ol>
+    <div class="copystyle" id="copystylebox" hidden><div class="seg" id="copystyle" role="group" aria-label="How long a copy stays open"><button type="button" data-copystyle="short">Short trades</button><button type="button" data-copystyle="follow">Until the trader closes</button></div></div>
+    <div class="fields" id="shortfields" hidden><label>Longest time in a trade (hours)<input id="chours" type="number" min="0.1" max="24" step="any" required></label><label>Take profit (x stop distance)<input id="creach" type="number" min="0.3" max="5" step="any" required></label><label>Copy only trades younger than (minutes)<input id="cfresh" type="number" min="1" max="240" step="1" required></label></div>
+    <div class="fields"><label>Most copies at once<input id="cpositions" type="number" min="1" max="20" step="1" required></label><label><span id="cstopname">Stop loss (% of the price)</span><input id="cstop" type="number" min="0.2" max="20" step="any" required></label><label>Protect profit: stop follows by (%, 0 = off)<input id="clock2" type="number" min="0" max="20" step="any" required></label><label>Stop a trader after losing (% of balance)<input id="ccut" type="number" min="0.1" max="50" step="any" required></label><label>Farthest from their entry (%)<input id="clate" type="number" min="0.05" max="5" step="any" required></label></div>
+    <div class="formfoot"><button class="blue">Save</button></div>
+    <p class="note" id="copynote">The lot size is the one from the first screen's settings, or the smallest your broker allows. Tested on 70 trades of one month in markets like yours: a copy gained about 1% of its size on average, but half of them lost, and without the few best copies almost no profit was left. One month is short, so use a demo account.</p></form>
+</section>
+<section class="flow glass" id="feed">
+  <div class="sighead"><h3>Live data coming into NOVA, <span id="feedname"></span></h3><span class="livedot" id="feedlive" role="status"></span></div>
+  <div class="feedgrid">
+    <div><h4>1. Price changes from your broker</h4><div class="scroll"><table><thead><tr><th>Time</th><th>Bid</th><th>Ask</th><th>Change</th><th>Pushed by</th></tr></thead><tbody id="tickrows"></tbody></table><p class="empty" id="noticks"></p></div></div>
+    <div><h4>2. What NOVA reads from them, and decides</h4><div class="scroll"><table><thead><tr><th>Time</th><th>Buyers 30s</th><th>5 min</th><th>1 hour</th><th>Order book</th><th>Plan</th><th>Decision</th></tr></thead><tbody id="readrows"></tbody></table></div></div>
+  </div>
+  <h4 class="senthead">3. What the AI was given for this drawing, and its answer</h4>
+  <p class="note" id="sentnote"></p>
+  <div class="scroll sent" id="sentbox"><table><thead><tr><th>Data</th><th>Value</th></tr></thead><tbody id="sentrows"></tbody></table></div>
+  <details id="sentcandles"><summary>Show the candles the AI was given</summary><div class="scroll"><table><thead><tr><th>Candle</th><th>Open</th><th>High</th><th>Low</th><th>Close</th></tr></thead><tbody id="candlerows"></tbody></table></div></details>
+  <p class="note">Times are your broker's time.</p>
+</section>
+<section class="flow glass" id="flow">
+  <div class="sighead"><h3>Order flow, <span id="flowname"></span></h3><span class="note" id="flownote"></span></div>
+  <div class="flowgrid">
+    <div><div id="flowbars"></div><h4>Each of the last 30 minutes</h4><div class="minutes" id="minutes"></div><p class="note">Up: buyers moved the price more often. Down: sellers did.</p></div>
+    <div><h4 id="booktitle">Waiting orders at your broker</h4><div class="book" id="book"></div><dl class="facts" id="halfhour"></dl><p class="note" id="booknote"></p></div>
+    <div><h4>All markets, strongest push first</h4><div class="scroll"><table><thead><tr><th>Symbol</th><th>Buyers, 5 min</th><th>Buyers, 1 hour</th><th>Today</th><th>Shares traded</th></tr></thead><tbody id="flowrows"></tbody></table></div></div>
+  </div>
+  <p class="note">This is your broker's own data. What its other customers trade is private. Real top traders who trade in public are on the Copy Trading screen.</p>
+</section>
+<section class="signals glass" id="signals">
+  <div class="sighead"><h3>Best signals now</h3><span class="note" id="signote"></span></div>
+  <div class="scroll"><table><thead><tr><th>Symbol</th><th>Trade</th><th>Agreement</th><th>Entry</th><th>Stop loss</th><th>Take profit</th><th>Lot</th><th>Why</th><th></th></tr></thead><tbody id="sigrows"></tbody></table></div>
+  <p class="note">Agreement shows how strongly the robot's checks point the same way right now. It is not a chance of profit, and these trades can lose.</p>
+</section>
+<section class="lower">
+  <div class="glass wide"><h3>Account summary</h3><dl class="tiles3" id="summary"></dl></div>
+  <div class="glass panel"><h3>History, last 24 hours</h3><div class="scroll"><table><thead><tr><th>Ticket</th><th>Trade</th><th>Lot</th><th>Open</th><th>Close</th><th>Held</th><th>Reason</th><th>Result</th></tr></thead><tbody id="closedrows"></tbody></table><p class="empty" id="noclosed"></p></div></div>
+  <div class="glass panel"><h3>Activity log</h3><div class="log" id="log" tabindex="0" aria-label="Activity log"></div></div>
+  <div class="glass panel wide" id="memory"><h3>Memory / AI Knowledge</h3><p class="note" id="memstate"></p>
+    <form id="askform"><input id="question" placeholder="Which strategy works best on Tesla?" maxlength="500" autocomplete="off" aria-label="Question or note"><button class="blue">Search</button><button class="ghost" type="button" id="savenote" title="Save the text as a trading note">Save as note</button></form>
+    <div class="scroll" id="answers"></div></div>
+  <form class="glass wide" id="settings"><h3>Settings</h3>
+    <div class="choices">
+      <div><span>Strategy</span><div class="seg" id="style" role="group" aria-label="Strategy"><button type="button" data-style="fast" title="Follows the side on which the price left its 1-hour range. The AI can only block a trade.">Fast</button><button type="button" data-style="careful" title="Trades only when the AI gives a clear direction.">Careful</button></div></div>
+      <div id="lotchoice"><span>Lot size</span><div class="seg" id="lotmode" role="group" aria-label="Lot size"><button type="button" data-lotmode="fixed">Fixed lot</button><button type="button" data-lotmode="risk">From risk %</button></div></div>
+      <p class="note">0 in Take profit or Stop loss means automatic, from each symbol's own movement.</p>
+    </div>
+    <div class="fields" id="fields"></div>
+    <details><summary>Advanced</summary><div class="fields" id="morefields"></div></details>
+    <div class="formfoot"><button class="blue">Save settings</button><button class="ghost" type="button" id="resetsettings">Back to .env values</button><span id="saved" role="status"></span></div></form>
+</section>
+<footer><a class="ghost small" href="/api/project.zip" download>Download project ZIP</a> Trading with leverage can lose money quickly. No robot wins every trade. Prove it on a demo account first.</footer>
+
+<dialog id="riskbox"><h3>Risk settings for all robots</h3>
+  <form id="riskform"><p class="note">The lot of every order is calculated: money you allow to lose, divided by what one lot loses at the stop loss. It is always rounded down.</p>
+    <div class="fields" id="riskfields"></div><p class="note" id="riskbase"></p>
+    <label class="chtick"><input type="checkbox" id="riskcap"><span>Never calculate from more than the account size I plan with</span></label>
+    <label class="chtick"><input type="checkbox" id="riskfixed"><span>Use my own fixed lot. It is refused when it breaks a limit</span></label><label id="risklotbox">Fixed lot<input id="risklot" type="number" min="0.0001" max="100" step="any"></label>
+    <label class="chtick"><input type="checkbox" id="risklive"><span>Allow real-money trading</span></label><label id="riskwordbox">Type LIVE to switch it on<input id="riskword" autocomplete="off"></label><p class="note" id="riskenv"></p>
+    <p class="down" id="riskbad" role="alert"></p>
+    <div class="formfoot"><button class="blue">Save</button><button class="ghost" type="button" id="riskcancel">Cancel</button></div></form></dialog>
+<dialog id="orderbox"><form method="dialog"><h3 id="ordertitle"></h3><dl class="tiles3" id="orderplan"></dl><p class="note" id="ordernote"></p>
+  <div class="formfoot"><button value="yes" id="ordergo"></button><button class="ghost" value="no" id="orderno">Cancel</button></div></form></dialog>
+<dialog id="live"><form method="dialog"><h3>This is a real money account</h3>
+  <p id="livetext"></p><label>Type LIVE to continue<input id="liveword" autocomplete="off"></label>
+  <div class="formfoot"><button class="ghost" value="no">Cancel</button><button class="panic" value="yes">Continue</button></div></form></dialog>
+<dialog id="closed"><h3>The market is closed now</h3>
+  <p>Your broker takes no orders for <b id="closedsymbol"></b> until its market opens, so the robot cannot trade on MetaTrader 5 yet.</p>
+  <p>You can start it now on the Paper account. It trades real prices that your broker recorded in the last session. No order is sent.</p>
+  <div class="formfoot"><button class="start" id="closedpaper">Start on Paper now</button><button class="blue" id="closedwait">Start and wait on MT5</button><button class="ghost" id="closedcancel">Cancel</button></div></dialog>
+<dialog id="trader" class="big"><div class="sighead"><h3 id="tname"></h3><span class="note" id="tpublic"></span></div>
+  <div class="tiles3" id="tstats"></div>
+  <div class="curves"><figure><figcaption id="tmonthcap"></figcaption><svg id="tmonth" viewBox="0 0 400 110" preserveAspectRatio="none" role="img"></svg></figure><figure><figcaption id="tevercap"></figcaption><svg id="tever" viewBox="0 0 400 110" preserveAspectRatio="none" role="img"></svg></figure></div>
+  <h4>Their newest finished trades</h4><div class="scroll"><table><thead><tr><th>Closed</th><th>Market</th><th>Side</th><th>Entry</th><th>Exit</th><th>Time in trade</th><th>Result, USD</th></tr></thead><tbody id="trecent"></tbody></table><p class="empty" id="tnone"></p></div>
+  <form id="tform" class="traderform"><label>Your own name for this trader<input id="tnick" maxlength="24" autocomplete="off"></label><button class="blue">Save name</button></form>
+  <div class="formfoot"><button class="start small" id="tfollow"></button><button class="ghost" id="tonly">Show only their trades</button><button class="ghost" id="tclose">Close</button></div></dialog>
+<dialog id="btbox" class="big"><h3>Backtest on real past prices</h3>
+  <p class="note aionly">This tests the first robot. NOVA cannot be tested on the past, because the AI answers and the order book are not recorded.</p>
+  <form id="btform" class="btform">
+    <label>Markets<select id="btmarkets"></select></label>
+    <label>Days<input id="btdays" type="number" min="1" max="10" value="3"></label>
+    <label>Start balance<input id="btbalance" type="number" min="100"></label>
+    <label>Commission per lot<input id="btcommission" type="number" min="0" max="100" step="any" value="0"></label>
+    <button class="blue" id="btrun">Run backtest</button>
+  </form>
+  <p class="note">Uses the current robot settings and MetaTrader 5 tick history. AI answers and news cannot be replayed, so the H1 and M15 price structure stands in for them.</p>
+  <div id="btprogress" hidden><div class="track"><i id="btbar"></i></div><span id="btstep"></span></div>
+  <p id="bterror" class="down" role="alert"></p>
+  <div id="btresult" hidden>
+    <p id="btverdict"></p>
+    <p class="note" id="btproof"></p>
+    <dl class="tiles3" id="bttiles"></dl>
+    <div class="bthead"><h3>Trades on the candles</h3><div class="btbar">
+      <select id="btsymbol" aria-label="Market on the chart"></select>
+      <div class="seg" id="bttfs" role="group" aria-label="Timeframe"><button data-tf="M1">M1</button><button data-tf="M5">M5</button><button data-tf="M15">M15</button><button data-tf="H1">H1</button></div>
+      <div class="seg" id="btmove" role="group" aria-label="Go to trade"><button data-go="-1">Previous trade</button><button data-go="1">Next trade</button><button data-go="0">Show all</button></div></div></div>
+    <p class="note" id="btpicked">Click a trade in the table to see it on the chart.</p>
+    <div id="btcandles"></div>
+    <div class="bthead"><h3>Account balance</h3><span id="btread"></span></div>
+    <div id="btchart"></div>
+    <h3>What happened</h3>
+    <div class="btcols"><div class="scroll"><table id="btexits"></table></div><div class="scroll"><table id="btdaysout"></table></div><div class="scroll"><table id="btmarketsout"></table></div></div>
+    <div class="bthead"><h3>Every trade</h3><div class="btbar"><select id="btfilter" aria-label="Which trades"><option value="">All trades</option><option value="won">Winners</option><option value="lost">Losers</option></select><button class="ghost small" type="button" id="btcsv">Download as CSV</button></div></div>
+    <div class="scroll bttable"><table id="bttrades"></table></div>
+    <button class="ghost small" type="button" id="btmore">Show more</button>
+    <p class="note" id="btnotes"></p>
+  </div>
+  <div class="formfoot"><button class="ghost" id="btclose" type="button">Close</button></div></dialog>
+<div id="pulse" aria-hidden="true" hidden><small></small><b></b><span></span></div>
+<div id="toast" role="status"></div>
+
+<script src="/vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Optional: Qdrant as its own server. Start with:  docker compose up -d
+# Without Docker the app runs the same engine built in and stores it in data/qdrant.
+services:
+  qdrant:
+    image: qdrant/qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"   # only this computer can reach it
+    volumes:
+      - qdrant_data:/qdrant/storage
+volumes:
+  qdrant_data:

@@ -1,0 +1,14 @@
+# Python 3.11 to 3.13, 64-bit, Windows (the MetaTrader5 package exists only for Windows)
+MetaTrader5>=5.0.45 ; sys_platform == "win32"
+numpy>=1.26
+fastapi>=0.115
+uvicorn>=0.30
+websockets>=13
+
+# AI agents
+openai>=1.40
+anthropic>=2.25
+
+# Memory: Qdrant + free local embeddings (this also installs PyTorch, a large download)
+qdrant-client>=1.12
+sentence-transformers>=3.0
